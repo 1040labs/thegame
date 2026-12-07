@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Game: Michigan vs Ohio State All-Time</title>
+<style>
+:root {
+  --michigan-blue: #00274C;
+  --michigan-maize: #FFCB05;
+  --osu-scarlet: #BB0000;
+  --osu-gray: #666666;
+  --bg: #f8f9fa;
+  --text: #333;
+}
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(135deg, var(--michigan-blue) 0%, #1a1a1a 50%, var(--osu-scarlet) 100%);
+  color: var(--text);
+  min-height: 100vh;
+}
+header {
+  background: rgba(0,0,0,0.7);
+  color: white;
+  text-align: center;
+  padding: 2rem 1rem;
+  border-bottom: 5px solid var(--michigan-maize);
+}
+header h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+}
+header p {
+  font-size: 1.2rem;
+  color: var(--michigan-maize);
+}
+.container {
+  max-width: 1200px;
+  margin: 2rem auto;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  overflow: hidden;
+}
+.stats {
+  display: flex;
+  justify-content: space-around;
+  padding: 1.5rem;
+  background: linear-gradient(90deg, var(--michigan-blue), var(--osu-scarlet));
+  color: white;
+  flex-wrap: wrap;
+}
+.stat-box {
+  text-align: center;
+  padding: 1rem;
+  min-width: 150px;
+}
+.stat-box h3 {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--michigan-maize);
+}
+.controls {
+  padding: 1rem 2rem;
+  background: #f0f0f0;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+input, select, button {
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--michigan-blue);
+  border-radius: 6px;
+  font-size: 1rem;
+}
+button {
+  background: var(--michigan-maize);
+  color: var(--michigan-blue);
+  font-weight: bold;
+  cursor: pointer;
+  border-color: var(--osu-scarlet);
+}
+button:hover {
+  background: var(--osu-scarlet);
+  color: white;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  background: var(--michigan-blue);
+  color: var(--michigan-maize);
+  padding: 1rem;
+  text-align: left;
+  position: sticky;
+  top: 0;
+}
+td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid #ddd;
+}
+tr:nth-child(even) { background: #f9f9f9; }
+tr:hover { background: #fff3cd; }
+.winner-michigan { color: var(--michigan-blue); font-weight: bold; }
+.winner-osu { color: var(--osu-scarlet); font-weight: bold; }
+.winner-tie { color: var(--osu-gray); font-weight: bold; }
+.notes { font-style: italic; color: #666; }
+footer {
+  text-align: center;
+  padding: 2rem;
+  color: white;
+  background: rgba(0,0,0,0.8);
+}
+@media (max-width: 768px) {
+  .stats { flex-direction: column; }
+  th, td { font-size: 0.9rem; padding: 0.5rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏈 THE GAME</h1>
+  <p>Michigan Wolverines vs Ohio State Buckeyes • Complete Historical Database</p>
+  <p>Since 1897</p>
+</header>
+<div class="container">
+  <div class="stats" id="stats">
+    <div class="stat-box"><h3 id="totalGames">-</h3><p>Total Games</p></div>
+    <div class="stat-box"><h3 id="michWins">-</h3><p>Michigan Wins</p></div>
+    <div class="stat-box"><h3 id="osuWins">-</h3><p>Ohio State Wins</p></div>
+    <div class="stat-box"><h3 id="ties">-</h3><p>Ties</p></div>
+    <div class="stat-box"><h3 id="seriesLead">-</h3><p>Series Leader</p></div>
+  </div>
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search year, location, notes...">
+    <select id="filterWinner">
+      <option value="">All Winners</option>
+      <option value="Michigan">Michigan</option>
+      <option value="Ohio State">Ohio State</option>
+      <option value="Tie">Tie</option>
+    </select>
+    <select id="filterLocation">
+      <option value="">All Locations</option>
+      <option value="Ann Arbor">Ann Arbor</option>
+      <option value="Columbus">Columbus</option>
+    </select>
+    <button onclick="resetFilters()">Reset</button>
+    <button onclick="downloadJSON()">Download JSON</button>
+  </div>
+  <div style="overflow-x: auto; max-height: 70vh;">
+    <table id="gamesTable">
+      <thead>
+        <tr>
+          <th>Year</th>
+          <th>Date</th>
+          <th>Location</th>
+          <th>Michigan</th>
+          <th>Ohio State</th>
+          <th>Winner</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+<footer>
+  <p>Data compiled from historical records including University archives. 2010 Ohio State win later vacated by NCAA. 2020 game canceled due to COVID-19. Current as of 2026.</p>
+  <p></p>
+</footer>
+<script>
+let games = [];
+async function loadData() {
+  const response = await fetch('michigan_osu_games.json');
+  games = await response.json();
+  updateStats();
+  renderTable(games);
+}
+function updateStats() {
+  const total = games.length;
+  const mich = games.filter(g => g.winner === 'Michigan').length;
+  const osu = games.filter(g => g.winner === 'Ohio State' && !g.notes.includes('Vacated')).length;
+  const ties = games.filter(g => g.winner === 'Tie').length;
+  document.getElementById('totalGames').textContent = total;
+  document.getElementById('michWins').textContent = mich;
+  document.getElementById('osuWins').textContent = osu;
+  document.getElementById('ties').textContent = ties;
+  const lead = mich > osu ? `Michigan by ${mich - osu}` : osu > mich ? `Ohio State by ${osu - mich}` : 'Tied';
+  document.getElementById('seriesLead').textContent = lead;
+}
+function renderTable(data) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  data.forEach(game => {
+    const tr = document.createElement('tr');
+    const winnerClass = game.winner === 'Michigan' ? 'winner-michigan' : game.winner === 'Ohio State' ? 'winner-osu' : 'winner-tie';
+    tr.innerHTML = `
+      <td>${game.year}</td>
+      <td>${game.date}</td>
+      <td>${game.location}</td>
+      <td>${game.michigan_score}</td>
+      <td>${game.osu_score}</td>
+      <td class="${winnerClass}">${game.winner}${game.notes.includes('Vacated') ? ' (Vacated)' : ''}</td>
+      <td class="notes">${game.notes}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+function filterData() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const winner = document.getElementById('filterWinner').value;
+  const location = document.getElementById('filterLocation').value;
+  const filtered = games.filter(g => {
+    const matchesSearch = !search || 
+      g.year.toString().includes(search) ||
+      g.location.toLowerCase().includes(search) ||
+      g.notes.toLowerCase().includes(search) ||
+      g.date.toLowerCase().includes(search);
+    const matchesWinner = !winner || g.winner === winner;
+    const matchesLocation = !location || g.location === location;
+    return matchesSearch && matchesWinner && matchesLocation;
+  });
+  renderTable(filtered);
+}
+function resetFilters() {
+  document.getElementById('search').value = '';
+  document.getElementById('filterWinner').value = '';
+  document.getElementById('filterLocation').value = '';
+  renderTable(games);
+}
+function downloadJSON() {
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(games, null, 2));
+  const a = document.createElement('a');
+  a.href = dataStr;
+  a.download = 'michigan_osu_games.json';
+  a.click();
+}
+document.getElementById('search').addEventListener('input', filterData);
+document.getElementById('filterWinner').addEventListener('change', filterData);
+document.getElementById('filterLocation').addEventListener('change', filterData);
+loadData();
+</script>
+</body>
+</html>
